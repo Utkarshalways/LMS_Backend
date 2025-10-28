@@ -104,5 +104,30 @@ namespace AuthCheck.Services
             await _context.SaveChangesAsync();
             return true;
         }
+
+
+        public async Task<List<EnrollmentReadDto>> GetPendingRequestsForInstructorAsync(string instructorUserName)
+        {
+            // Get all courses by this instructor
+            var myCourseIds = await _context.Courses
+                .Where(c => c.CreatedBy == instructorUserName)
+                .Select(c => c.CourseId)
+                .ToListAsync();
+
+            // Get all pending enrollments for those courses
+            var pendingEnrollments = await _context.Enrollments
+                .Where(e => myCourseIds.Contains(e.CourseId) && e.Status.ToLower() == "pending")
+                .ToListAsync();
+
+            // Map to DTOs (replace with your actual DTO mapping)
+            return pendingEnrollments.Select(e => new EnrollmentReadDto
+            {
+                EnrollmentId = e.EnrollmentId,
+                CourseId = e.CourseId,
+                UserId = e.UserId,
+                Status = e.Status
+                
+            }).ToList();
+        }
     }
 }

@@ -30,7 +30,8 @@ namespace AuthCheck.Services
             {
                 return null;
             }
-            var user = new User {
+            var user = new User
+            {
                 Username = userDto.Username,
                 Email = userDto.Email,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(userDto.Password),
@@ -53,9 +54,9 @@ namespace AuthCheck.Services
             }
             else
             {
-                
+
                 Console.WriteLine("Warning: 'student' role not found during registration.");
-                
+
             }
 
 
@@ -66,7 +67,7 @@ namespace AuthCheck.Services
         {
 
             User? user = await context.Users.FirstOrDefaultAsync(u => u.Username == userDto.Username);
-                if (user is null)
+            if (user is null)
             {
                 return null;
             }
@@ -89,7 +90,7 @@ namespace AuthCheck.Services
                 roles = new List<string> { "student" };
             }
 
-            string token = CreateToken(user,roles);
+            string token = CreateToken(user, roles);
             return token;
 
         }
@@ -130,11 +131,11 @@ namespace AuthCheck.Services
             return jwt;
         }
 
-       public async Task<UsersListDto[]> GetAllUsers()
+        public async Task<UsersListDto[]> GetAllUsers()
         {
-             var users = await context.Users
-        .Select(u => new UsersListDto { UserId = u.UserId, Username = u.Username, Email = u.Email })
-        .ToArrayAsync();
+            var users = await context.Users
+       .Select(u => new UsersListDto { UserId = u.UserId, Username = u.Username, Email = u.Email })
+       .ToArrayAsync();
 
             return users;
         }
@@ -177,9 +178,94 @@ namespace AuthCheck.Services
         }
 
 
+        public async Task<User?> GetUserByUsernameAsync(string username)
+        {
+            return await context.Users.FirstOrDefaultAsync(u => u.Username == username);
+        }
+
+        public async Task<List<string>> GetUserRolesAsync(Guid userId)
+        {
+            return await context.UsersRoles
+                .Where(ur => ur.UserId == userId)
+                .Join(context.Roles, ur => ur.RoleId, r => r.RoleId, (ur, r) => r.RoleName)
+                .ToListAsync();
+        }
+
+
+        public async Task<UserWithRolesDto?> GetUserWithRolesAsync(Guid userId)
+        {
+            // Fetch user and role info
+            var user = await context.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => new UserWithRolesDto
+                {
+                    UserId = u.UserId,
+                    Username = u.Username,
+                    Email = u.Email,
+                    Roles = context.UsersRoles
+                        .Where(ur => ur.UserId == u.UserId)
+                        .Join(context.Roles, ur => ur.RoleId, r => r.RoleId, (ur, r) => r.RoleName)
+                        .ToList()
+                })
+                .FirstOrDefaultAsync();
+
+            return user;
+        }
+
+        public async Task<UserWithRolesDto?> GetUserWithRolesByUsernameAsync(string username)
+        {
+            var user = await context.Users
+                .Where(u => u.Username == username)
+                .Select(u => new UserWithRolesDto
+                {
+                    UserId = u.UserId,
+                    Username = u.Username,
+                    Email = u.Email,
+                    Roles = context.UsersRoles
+                        .Where(ur => ur.UserId == u.UserId)
+                        .Join(context.Roles, ur => ur.RoleId, r => r.RoleId, (ur, r) => r.RoleName)
+                        .ToList()
+                })
+                .FirstOrDefaultAsync();
+
+            return user;
+        }
+
+        public async Task<bool> ConvertInstructorToStudentAsync(Guid userId)
+        {
+            
+            var instructorRole = await context.Roles.FirstOrDefaultAsync(r => r.RoleName == "instructor");
+            var studentRole = await context.Roles.FirstOrDefaultAsync(r => r.RoleName == "student");
+            if (instructorRole == null || studentRole == null) return false;
+
+            // Find and remove all instructor roles for this user
+            var userInstructorRoles = await context.UsersRoles
+                .Where(ur => ur.UserId == userId && ur.RoleId == instructorRole.RoleId)
+                .ToListAsync();
+
+            if (!userInstructorRoles.Any()) return false; // User is not instructor
+
+            context.UsersRoles.RemoveRange(userInstructorRoles);
+
+            // Add the student role if it doesn't exist
+            var alreadyStudent = await context.UsersRoles
+                .AnyAsync(ur => ur.UserId == userId && ur.RoleId == studentRole.RoleId);
+
+            if (!alreadyStudent)
+            {
+                var studentUserRole = new UserRole
+                {
+                    UserId = userId,
+                    RoleId = studentRole.RoleId
+                };
+                context.UsersRoles.Add(studentUserRole);
+            }
+
+            await context.SaveChangesAsync();
+            return true;
+
+        }
 
 
     }
-
-
 }

@@ -30,10 +30,10 @@ public class AssignmentController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("by-course/{courseId}")]
-    public async Task<IActionResult> GetByCourse(long courseId)
+    [HttpGet("by-module/{ModuleId}")]
+    public async Task<IActionResult> GetByCourse(long ModuleId)
     {
-        var results = await _service.GetByCourseAsync(courseId);
+        var results = await _service.GetByCourseAsync(ModuleId);
         return Ok(results);
     }
 
@@ -55,4 +55,7 @@ public class AssignmentController : ControllerBase
         if (!success) return NotFound();
         return NoContent();
     }
+
+
+
 }

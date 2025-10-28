@@ -14,7 +14,6 @@ namespace AuthCheck.Entities
         public DateTime? UpdatedAt { get; set; }
 
         public List<Module> Modules { get; set; }
-        public List<Assignment> Assignments { get; set; }
         public List<Test> Tests { get; set; }
         public List<Enrollment> Enrollments { get; set; }
     }

@@ -8,7 +8,6 @@ namespace AuthCheck.Entities
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)] // <-- This ensures it's identity/auto-increment!
         public long SubmissionId { get; set; }
-
         public long AssignmentId { get; set; }
         public Guid UserId { get; set; }
         public string? Status { get; set; } // graded, submitted 

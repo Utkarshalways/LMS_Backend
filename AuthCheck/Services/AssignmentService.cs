@@ -21,7 +21,7 @@ namespace AuthCheck.Services
             {
                 Title = dto.Title,
                 Description = dto.Description,
-                CourseId = dto.CourseId
+                ModuleId = dto.ModuleId
             };
             _context.Assignments.Add(entity);
             await _context.SaveChangesAsync();
@@ -30,7 +30,7 @@ namespace AuthCheck.Services
                 AssignmentId = entity.AssignmentId,
                 Title = entity.Title,
                 Description = entity.Description,
-                CourseId = entity.CourseId
+                ModuleId = entity.ModuleId
             };
         }
 
@@ -43,14 +43,14 @@ namespace AuthCheck.Services
                 AssignmentId = entity.AssignmentId,
                 Title = entity.Title,
                 Description = entity.Description,
-                CourseId = entity.CourseId
+                ModuleId = entity.ModuleId
             };
         }
 
-        public async Task<IEnumerable<AssignmentReadDto>> GetByCourseAsync(long courseId)
+        public async Task<IEnumerable<AssignmentReadDto>> GetByCourseAsync(long ModuleId)
         {
             var assignments = await _context.Assignments
-                .Where(x => x.CourseId == courseId)
+                .Where(x => x.ModuleId == ModuleId)
                 .ToListAsync();
 
             return assignments.Select(a => new AssignmentReadDto
@@ -58,8 +58,7 @@ namespace AuthCheck.Services
                 AssignmentId = a.AssignmentId,
                 Title = a.Title,
                 Description = a.Description,
-                CourseId = a.CourseId
-            });
+                ModuleId = a.ModuleId      });
         }
 
         public async Task<AssignmentReadDto?> UpdateAsync(AssignmentUpdateDto dto)
@@ -76,7 +75,7 @@ namespace AuthCheck.Services
                 AssignmentId = entity.AssignmentId,
                 Title = entity.Title,
                 Description = entity.Description,
-                CourseId = entity.CourseId
+                ModuleId = entity.ModuleId
             };
         }
 

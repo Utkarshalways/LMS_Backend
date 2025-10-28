@@ -9,6 +9,7 @@ namespace AuthCheck.Interfaces
         Task<EnrollmentReadDto?> GetByIdAsync(long id);
         Task<IEnumerable<EnrollmentReadDto>> GetByCourseAsync(long courseId);
         Task<IEnumerable<EnrollmentReadDto>> GetByUserAsync(Guid userId);
+        Task<List<EnrollmentReadDto>> GetPendingRequestsForInstructorAsync(string instructorUserName);
         Task<EnrollmentReadDto?> UpdateAsync(EnrollmentUpdateDto dto);
         Task<bool> DeleteAsync(long id);
 

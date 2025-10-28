@@ -1,5 +1,5 @@
 ﻿using AuthCheck.Data;
-using AuthCheck.Model; 
+using AuthCheck.Model;
 using AuthCheck.Entities;
 using AuthCheck.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -18,14 +18,14 @@ namespace AuthCheck.Services
             _context = context;
         }
 
-        public async Task<CourseReadDto> CreateCourseAsync(CourseCreateDto dto, string userId)
+        public async Task<CourseReadDto> CreateCourseAsync(CourseCreateDto dto, string username)
         {
             var course = new Course
             {
                 Title = dto.Title,
                 Description = dto.Description,
                 IsPublished = dto.IsPublished,
-                CreatedBy = userId,
+                CreatedBy = username,
                 CreatedAt = DateTime.UtcNow
             };
             _context.Courses.Add(course);
@@ -42,29 +42,38 @@ namespace AuthCheck.Services
             };
         }
 
-
         public async Task<List<CourseReadDto>> GetAllCoursesAsync()
         {
             var courses = await _context.Courses
                 .Include(c => c.Modules)
-                .Include(c => c.Assignments)
+                    .ThenInclude(m => m.Assignments)
+                .Include(c => c.Modules)
+                    .ThenInclude(m => m.ContentItems)
                 .Include(c => c.Tests)
                 .Include(c => c.Enrollments)
                 .ToListAsync();
 
-            // Manual mapping for simplicity (use AutoMapper for less boilerplate)
             return courses.Select(c => new CourseReadDto
             {
                 CourseId = c.CourseId,
                 Title = c.Title,
                 Description = c.Description,
                 IsPublished = c.IsPublished,
+                CreatedBy = c.CreatedBy,
+                CreatedAt = c.CreatedAt,
                 Modules = c.Modules?.Select(m => new ModuleReadDto
                 {
                     ModuleId = m.ModuleId,
                     Title = m.Title,
                     Description = m.Description,
                     CourseId = c.CourseId,
+                    Assignments = m.Assignments?.Select(a => new AssignmentReadDto
+                    {
+                        AssignmentId = a.AssignmentId,
+                        Title = a.Title,
+                        Description = a.Description,
+                        ModuleId = m.ModuleId
+                    }).ToList() ?? new List<AssignmentReadDto>(),
                     ContentItems = m.ContentItems?.Select(ci => new ContentItemReadDto
                     {
                         ContentItemId = ci.ContentItemId,
@@ -73,13 +82,6 @@ namespace AuthCheck.Services
                         ModuleId = m.ModuleId
                     }).ToList() ?? new List<ContentItemReadDto>()
                 }).ToList() ?? new List<ModuleReadDto>(),
-                Assignments = c.Assignments?.Select(a => new AssignmentReadDto
-                {
-                    AssignmentId = a.AssignmentId,
-                    Title = a.Title,
-                    Description = a.Description,
-                    CourseId = c.CourseId
-                }).ToList() ?? new List<AssignmentReadDto>(),
                 Tests = c.Tests?.Select(t => new TestReadDto
                 {
                     TestId = t.TestId,
@@ -100,7 +102,9 @@ namespace AuthCheck.Services
         {
             var c = await _context.Courses
                 .Include(c => c.Modules)
-                .Include(c => c.Assignments)
+                    .ThenInclude(m => m.Assignments)
+                .Include(c => c.Modules)
+                    .ThenInclude(m => m.ContentItems)
                 .Include(c => c.Tests)
                 .Include(c => c.Enrollments)
                 .FirstOrDefaultAsync(c => c.CourseId == courseId);
@@ -113,12 +117,21 @@ namespace AuthCheck.Services
                 Title = c.Title,
                 Description = c.Description,
                 IsPublished = c.IsPublished,
+                CreatedBy = c.CreatedBy,
+                CreatedAt = c.CreatedAt,
                 Modules = c.Modules?.Select(m => new ModuleReadDto
                 {
                     ModuleId = m.ModuleId,
                     Title = m.Title,
                     Description = m.Description,
                     CourseId = c.CourseId,
+                    Assignments = m.Assignments?.Select(a => new AssignmentReadDto
+                    {
+                        AssignmentId = a.AssignmentId,
+                        Title = a.Title,
+                        Description = a.Description,
+                        ModuleId = m.ModuleId
+                    }).ToList() ?? new List<AssignmentReadDto>(),
                     ContentItems = m.ContentItems?.Select(ci => new ContentItemReadDto
                     {
                         ContentItemId = ci.ContentItemId,
@@ -127,13 +140,6 @@ namespace AuthCheck.Services
                         ModuleId = m.ModuleId
                     }).ToList() ?? new List<ContentItemReadDto>()
                 }).ToList() ?? new List<ModuleReadDto>(),
-                Assignments = c.Assignments?.Select(a => new AssignmentReadDto
-                {
-                    AssignmentId = a.AssignmentId,
-                    Title = a.Title,
-                    Description = a.Description,
-                    CourseId = c.CourseId
-                }).ToList() ?? new List<AssignmentReadDto>(),
                 Tests = c.Tests?.Select(t => new TestReadDto
                 {
                     TestId = t.TestId,
@@ -159,17 +165,18 @@ namespace AuthCheck.Services
             course.Title = dto.Title;
             course.Description = dto.Description;
             course.IsPublished = dto.IsPublished;
+
             await _context.SaveChangesAsync();
 
-            // Optionally, you can refetch and map with related entities like GetCourseByIdAsync(course.CourseId)
             return new CourseReadDto
             {
                 CourseId = course.CourseId,
                 Title = course.Title,
                 Description = course.Description,
                 IsPublished = course.IsPublished,
+                CreatedBy = course.CreatedBy,
+                CreatedAt = course.CreatedAt,
                 Modules = new List<ModuleReadDto>(),
-                Assignments = new List<AssignmentReadDto>(),
                 Tests = new List<TestReadDto>(),
                 Enrollments = new List<EnrollmentReadDto>()
             };
@@ -185,5 +192,42 @@ namespace AuthCheck.Services
             await _context.SaveChangesAsync();
             return true;
         }
+
+
+        public async Task<double> GetUserCourseProgressPercent(long courseId, Guid userId)
+        {
+            // 1. Get all modules for the course
+            var modules = await _context.Modules
+                .Where(m => m.CourseId == courseId)
+                .Include(m => m.Assignments)
+                .ToListAsync();
+
+            if (modules.Count == 0) return 0;
+
+            // 2. Get all assignment 
+            var assignmentPerModule = modules
+                .ToDictionary(
+                    m => m.ModuleId,
+                    m => m.Assignments?.Select(a => a.AssignmentId).ToList() ?? new List<long>()
+                );
+
+            // 3. Get all user submissions for any assignment in these modules
+            var allAssignmentIds = assignmentPerModule.SelectMany(x => x.Value).Distinct().ToList();
+
+            var userAssignmentSubmissions = await _context.AssignmentSubmissions
+                .Where(s => allAssignmentIds.Contains(s.AssignmentId) && s.UserId == userId)
+                .Select(s => s.AssignmentId)
+                .ToListAsync();
+
+            // 4. For each module, consider it completed if user submitted for any assignment in it
+            int completedModuleCount = assignmentPerModule.Count(kvp =>
+                kvp.Value.Any(assignId => userAssignmentSubmissions.Contains(assignId))
+            );
+
+            double percent = (double)completedModuleCount / modules.Count * 100.0;
+            return Math.Round(percent, 2);
+        }
+
+
     }
 }

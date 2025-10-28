@@ -30,12 +30,12 @@ namespace AuthCheck.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AssignmentId"));
 
-                    b.Property<long>("CourseId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("ModuleId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -43,7 +43,7 @@ namespace AuthCheck.Migrations
 
                     b.HasKey("AssignmentId");
 
-                    b.HasIndex("CourseId");
+                    b.HasIndex("ModuleId");
 
                     b.ToTable("Assignments");
                 });
@@ -442,13 +442,13 @@ namespace AuthCheck.Migrations
 
             modelBuilder.Entity("AuthCheck.Entities.Assignment", b =>
                 {
-                    b.HasOne("AuthCheck.Entities.Course", "Course")
+                    b.HasOne("AuthCheck.Entities.Module", "Module")
                         .WithMany("Assignments")
-                        .HasForeignKey("CourseId")
+                        .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Course");
+                    b.Navigation("Module");
                 });
 
             modelBuilder.Entity("AuthCheck.Entities.AssignmentSubmission", b =>
@@ -627,8 +627,6 @@ namespace AuthCheck.Migrations
 
             modelBuilder.Entity("AuthCheck.Entities.Course", b =>
                 {
-                    b.Navigation("Assignments");
-
                     b.Navigation("Enrollments");
 
                     b.Navigation("Modules");
@@ -638,6 +636,8 @@ namespace AuthCheck.Migrations
 
             modelBuilder.Entity("AuthCheck.Entities.Module", b =>
                 {
+                    b.Navigation("Assignments");
+
                     b.Navigation("ContentItems");
                 });
 

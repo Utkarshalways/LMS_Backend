@@ -77,5 +77,51 @@ namespace AuthCheck.Controllers
             }
         }
 
+        [HttpPut("convert-to-student/{userId}")]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> ConvertInstructorToStudent(Guid userId)
+        {
+            var success = await service.ConvertInstructorToStudentAsync(userId);
+            if (!success) return NotFound("User not instructor or roles missing.");
+            return Ok("User converted to student.");
+        }
+
+
+
+        [HttpGet("/api/account/me")]
+        [Authorize]
+        public async Task<ActionResult<UserProfileDto>> GetMe()
+        {
+            var username = User.FindFirst(ClaimTypes.Name)?.Value;
+            if (string.IsNullOrEmpty(username))
+                return Unauthorized();
+
+            var user = await service.GetUserByUsernameAsync(username);
+            if (user == null)
+                return NotFound("User not found.");
+
+            var roles = await service.GetUserRolesAsync(user.UserId);
+
+            var profile = new UserProfileDto
+            {
+                UserId = user.UserId,
+                Username = user.Username,
+                Email = user.Email,
+                Roles = roles
+            };
+            return Ok(profile);
+        }
+
+
+        [HttpGet("users/{userId}/with-roles")]
+        [Authorize(Roles = "admin,instructor")] // Or open for self info
+        public async Task<IActionResult> GetUserWithRoles(Guid userId)
+        {
+            var user = await service.GetUserWithRolesAsync(userId);
+            if (user == null) return NotFound();
+            return Ok(user);
+        }
+
+
     }
 }

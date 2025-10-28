@@ -8,5 +8,7 @@
         public long CourseId { get; set; }
         public Course Course { get; set; }
         public List<ContentItem> ContentItems { get; set; }
+
+        public List<Assignment> Assignments { get; set; }
     }
 }

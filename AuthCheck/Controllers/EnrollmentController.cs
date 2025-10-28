@@ -17,9 +17,15 @@ namespace AuthCheck.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "admin,instructor")]
+        [Authorize(Roles = "admin,instructor,student")]
         public async Task<IActionResult> Create([FromBody] EnrollmentCreateDto dto)
         {
+            var userRole = User.Claims.FirstOrDefault(c => c.Type == "role" || c.Type.Contains("role", StringComparison.OrdinalIgnoreCase))?.Value;
+
+            // Students can only create "pending" enrollment    
+            if (userRole == "student" && dto.Status.ToLower() != "pending")
+                return Forbid("Students can only request pending enrollment!");
+
             var created = await _service.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = created.EnrollmentId }, created);
         }
@@ -64,6 +70,22 @@ namespace AuthCheck.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
+
+        [HttpGet("pending-requests/my-courses")]
+        [Authorize(Roles = "instructor,admin")]
+        public async Task<IActionResult> GetMyPendingEnrollmentRequests()
+        {
+            // If using username as CreatedBy:
+            var instructorUsername = User.Identity.Name;
+            if(instructorUsername == null)
+            {
+                return BadRequest();
+            }
+
+            var pending = await _service.GetPendingRequestsForInstructorAsync(instructorUsername);
+            return Ok(pending);
+        }
+
     }
 
 }

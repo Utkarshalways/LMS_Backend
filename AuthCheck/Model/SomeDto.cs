@@ -1,4 +1,6 @@
-﻿namespace AuthCheck.Model
+﻿using System.Globalization;
+
+namespace AuthCheck.Model
 {
     public class SomeDto
     {
@@ -11,6 +13,7 @@
         public string Description { get; set; }
         public bool IsPublished { get; set; }
 
+        //public string username { get; set; }
         public List<ModuleCreateDto> Modules { get; set; } = new();
         public List<AssignmentCreateDto> Assignments { get; set; } = new();
         public List<TestCreateDto> Tests { get; set; } = new();
@@ -57,6 +60,8 @@
         public string Description { get; set; }
         public long CourseId { get; set; }
         public List<ContentItemReadDto> ContentItems { get; set; }
+
+        public List<AssignmentReadDto> Assignments { get; set; }
     }
 
     public class ModuleUpdateDto
@@ -94,7 +99,7 @@
     {
         public string Title { get; set; }
         public string Description { get; set; }
-        public long CourseId { get; set; }
+        public long ModuleId { get; set; }
     }
 
     public class AssignmentReadDto
@@ -102,7 +107,7 @@
         public long AssignmentId { get; set; }
         public string Title { get; set; }
         public string Description { get; set; }
-        public long CourseId { get; set; }
+        public long ModuleId { get; set; }
     }
 
     public class AssignmentUpdateDto
@@ -153,4 +158,23 @@
         public long EnrollmentId { get; set; }
         public string Status { get; set; }
     }
+}
+
+
+public class UserWithRolesDto
+{
+    public Guid UserId { get; set; }
+    public string Username { get; set; }
+    public string Email { get; set; }
+    public List<string> Roles { get; set; } = new();
+}
+
+
+
+public class UserProfileDto
+{
+    public Guid UserId { get; set; }
+    public string Username { get; set; }
+    public string Email { get; set; }
+    public List<string> Roles { get; set; } = new();
 }

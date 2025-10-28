@@ -3,6 +3,7 @@ using AuthCheck.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using System.Security.Claims;
 
 namespace AuthCheck.Controllers
 {
@@ -27,7 +28,7 @@ namespace AuthCheck.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(long id)
         {
-            var result = await _service.GetCourseByIdAsync(id); // CourseReadDto
+            var result = await _service.GetCourseByIdAsync(id); 
             if (result == null) return NotFound();
             return Ok(result);
         }
@@ -41,6 +42,7 @@ namespace AuthCheck.Controllers
 
 
             var username = User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name")?.Value;
+            Console.WriteLine(username);
             if (username == null)
                 return Unauthorized();
 
@@ -69,5 +71,19 @@ namespace AuthCheck.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
+
+        [HttpGet("{courseId}/progress")]
+        [Authorize]
+        public async Task<IActionResult> GetUserProgress(long courseId, [FromQuery] Guid userId)
+        {
+            if (userId == Guid.Empty)
+                return BadRequest(new { error = "UserId must be provided and valid GUID." });
+
+            double percent = await _service.GetUserCourseProgressPercent(courseId, userId);
+            return Ok(new { CourseId = courseId, UserId = userId, Progress = percent });
+        }
+
+
+
     }
 }

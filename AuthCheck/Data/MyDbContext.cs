@@ -52,9 +52,10 @@ namespace AuthCheck.Data
             .HasForeignKey(m => m.CourseId);
 
             modelBuilder.Entity<Assignment>()
-                .HasOne(a => a.Course)
-                .WithMany(c => c.Assignments)
-                .HasForeignKey(a => a.CourseId);
+    .HasOne(a => a.Module)
+    .WithMany(m => m.Assignments)
+    .HasForeignKey(a => a.ModuleId);
+
 
             modelBuilder.Entity<Test>()
                 .HasOne(t => t.Course)
