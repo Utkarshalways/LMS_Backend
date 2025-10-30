@@ -86,14 +86,19 @@ namespace AuthCheck.Controllers
             return Ok("User converted to student.");
         }
 
-
+        [HttpGet("validate")]
+        [Authorize]
+        public IActionResult ValidateToken()
+        {
+            return Ok(new { valid = true });
+        }
 
         [HttpGet("/api/account/me")]
         [Authorize]
         public async Task<ActionResult<UserProfileDto>> GetMe()
         {
             var username = User.FindFirst(ClaimTypes.Name)?.Value;
-            if (string.IsNullOrEmpty(username))
+            if (string.IsNullOrEmpty(username)) 
                 return Unauthorized();
 
             var user = await service.GetUserByUsernameAsync(username);

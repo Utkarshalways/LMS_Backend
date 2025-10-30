@@ -2,11 +2,6 @@
 
 namespace AuthCheck.Model
 {
-    public class SomeDto
-    {
-    }
-
-
     public class CourseCreateDto
     {
         public string Title { get; set; }

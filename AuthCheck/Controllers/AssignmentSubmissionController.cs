@@ -15,7 +15,7 @@ public class AssignmentSubmissionController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "student")]
+    [Authorize(Roles = "admin,instructor,student")]
     public async Task<IActionResult> Submit([FromBody] AssignmentSubmissionCreateDto dto)
     {
         var created = await _service.CreateSubmissionAsync(dto);
