@@ -11,5 +11,7 @@ namespace AuthCheck.Interfaces
         Task<List<QuestionDetailsDto>> GetQuestionsAsync();
         Task<TestAttemptResultDto> AttemptTestAsync(int testId, AttemptDto dto);
         Task<List<TestAttemptDto>> GetTestAttemptsAsync(int testId);
+        Task<bool> DeleteTestAsync(int testId);
+
     }
 }

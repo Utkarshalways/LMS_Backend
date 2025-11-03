@@ -14,6 +14,8 @@ namespace AuthCheck.Interfaces
         Task<UserWithRolesDto?> GetUserWithRolesAsync(Guid userId);
         Task<UserWithRolesDto?> GetUserWithRolesByUsernameAsync(string username);
         Task<bool> ConvertInstructorToStudentAsync(Guid userId);
+        Task<string?> GoogleLoginAsync(string idToken);
+
 
     }
 }

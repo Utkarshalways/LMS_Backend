@@ -69,6 +69,7 @@ public class TestService : ITestService
         {
             TestId = test.TestId,
             Title = test.Title,
+            CourseId = test.CourseId,
             TestQuestions = test.TestQuestions.Select(tq => new TestQuestionDto
             {
                 QuestionId = tq.QuestionId,
@@ -184,4 +185,26 @@ public class TestService : ITestService
             EndTime = a.EndTime
         }).ToList();
     }
+
+
+    public async Task<bool> DeleteTestAsync(int testId)
+    {
+        var test = await _context.Tests
+            .Include(t => t.TestQuestions)
+            .Include(t => t.Attempts)
+            .FirstOrDefaultAsync(t => t.TestId == testId);
+
+        if (test == null)
+            return false;
+
+        if (test.TestQuestions != null)
+            _context.TestQuestions.RemoveRange(test.TestQuestions);
+        if (test.Attempts != null)
+            _context.TestAttempts.RemoveRange(test.Attempts);
+
+        _context.Tests.Remove(test);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
 }

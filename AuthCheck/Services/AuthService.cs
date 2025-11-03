@@ -10,6 +10,7 @@ using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Google.Apis.Auth;
 
 namespace AuthCheck.Services
 {
@@ -192,7 +193,70 @@ namespace AuthCheck.Services
         }
 
 
-        public async Task<UserWithRolesDto?> GetUserWithRolesAsync(Guid userId)
+
+        
+
+public async Task<string?> GoogleLoginAsync(string idToken)
+    {
+        // Validate the Google token (audience: your client id)
+        GoogleJsonWebSignature.Payload payload;
+        try
+        {
+            payload = await GoogleJsonWebSignature.ValidateAsync(
+                idToken,
+                new GoogleJsonWebSignature.ValidationSettings
+                {
+                    Audience = new[] { configuration["AppSettings:GoogleClientId"] }
+                });
+        }
+        catch
+        {
+            return null; // Invalid token
+        }
+
+        
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == payload.Email);
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = payload.Email.Split('@')[0],
+                Email = payload.Email,
+                PasswordHash = "", 
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            await context.Users.AddAsync(user);
+            await context.SaveChangesAsync();
+
+            // Assign "student" role
+            var studentRole = await context.Roles.FirstOrDefaultAsync(r => r.RoleName == "student");
+            if (studentRole != null)
+            {
+                context.UsersRoles.Add(new UserRole
+                {
+                    UserId = user.UserId,
+                    RoleId = studentRole.RoleId
+                });
+                await context.SaveChangesAsync();
+            }
+        }
+
+        // Get roles (like in normal login)
+        var roles = await context.UsersRoles
+            .Where(ur => ur.UserId == user.UserId)
+            .Join(context.Roles, ur => ur.RoleId, r => r.RoleId, (ur, r) => r.RoleName)
+            .ToListAsync();
+
+        if (!roles.Any())
+            roles = new List<string> { "student" };
+
+        string token = CreateToken(user, roles);
+        return token;
+    }
+
+
+    public async Task<UserWithRolesDto?> GetUserWithRolesAsync(Guid userId)
         {
             // Fetch user and role info
             var user = await context.Users

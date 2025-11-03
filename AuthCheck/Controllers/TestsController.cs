@@ -45,7 +45,7 @@ namespace AuthCheck.Controllers
             => Ok(await _service.GetQuestionsAsync());
 
         [HttpPost("{testId}/attempt")]
-        [Authorize(Roles = "student,admin,instructor")] // Only students/admins/instructors can attempt
+        [Authorize(Roles = "student,admin,instructor")] 
         public async Task<IActionResult> AttemptTest(int testId, [FromBody] AttemptDto dto)
             => Ok(await _service.AttemptTestAsync(testId, dto));
 
@@ -53,6 +53,17 @@ namespace AuthCheck.Controllers
         [Authorize(Roles = "admin,instructor")] // Only instructors or admins can view all attempts
         public async Task<IActionResult> GetTestAttempts(int testId)
             => Ok(await _service.GetTestAttemptsAsync(testId));
+
+
+        [HttpDelete("{testId}")]
+        [Authorize(Roles = "admin,instructor")]
+        public async Task<IActionResult> DeleteTest(int testId)
+        {
+            var success = await _service.DeleteTestAsync(testId);
+            if (!success) return NotFound();
+            return NoContent();
+        }
+
     }
 
 

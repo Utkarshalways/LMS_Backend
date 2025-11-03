@@ -128,5 +128,14 @@ namespace AuthCheck.Controllers
         }
 
 
+        [HttpPost("googleAuth")]
+        public async Task<ActionResult<string>> GoogleLogin([FromBody] GoogleLoginDto dto)
+        {
+            var token = await service.GoogleLoginAsync(dto.IdToken);
+            if (string.IsNullOrEmpty(token))
+                return BadRequest("Invalid Google token");
+            return Ok(token);
+        }
+
     }
 }
