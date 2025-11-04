@@ -1,3 +1,4 @@
+using AuthCheck.Controllers;
 using AuthCheck.Data;
 using AuthCheck.Interfaces;
 using AuthCheck.Services;
@@ -53,6 +54,8 @@ builder.Services.AddScoped<IAssignmentSubmissionService, AssignmentSubmissionSer
 builder.Services.AddScoped<IContentItemService, ContentItemService>();
 builder.Services.AddScoped<ITestService, TestService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ICourseProgressService, CourseProgressService>();
+builder.Services.AddScoped<IProgressEventService, ProgressEventService>();
 
 
 builder.Services.AddEndpointsApiExplorer();

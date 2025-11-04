@@ -4,7 +4,7 @@ namespace AuthCheck.Model
 {
     public class CourseCreateDto
     {
-        public string Title { get; set; }
+        public string Title { get; set; } 
         public string Description { get; set; }
         public bool IsPublished { get; set; }
 
@@ -55,7 +55,6 @@ namespace AuthCheck.Model
         public string Description { get; set; }
         public long CourseId { get; set; }
         public List<ContentItemReadDto> ContentItems { get; set; }
-
         public List<AssignmentReadDto> Assignments { get; set; }
     }
 

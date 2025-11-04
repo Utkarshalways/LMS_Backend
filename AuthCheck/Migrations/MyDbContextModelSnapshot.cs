@@ -147,6 +147,44 @@ namespace AuthCheck.Migrations
                     b.ToTable("Courses");
                 });
 
+            modelBuilder.Entity("AuthCheck.Entities.CourseProgress", b =>
+                {
+                    b.Property<long>("CourseProgressId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("CourseProgressId"));
+
+                    b.Property<long>("CourseId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CurrentModuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("LastProgressTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("PercentComplete")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CourseProgressId");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("CurrentModuleId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CourseProgresses");
+                });
+
             modelBuilder.Entity("AuthCheck.Entities.Enrollment", b =>
                 {
                     b.Property<long>("EnrollmentId")
@@ -230,16 +268,15 @@ namespace AuthCheck.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProgressEventId"));
 
-                    b.Property<string>("DeviceType")
+                    b.Property<DateTime>("EventTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EventType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<long>("ModuleId")
                         .HasColumnType("bigint");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
@@ -479,6 +516,32 @@ namespace AuthCheck.Migrations
                         .IsRequired();
 
                     b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("AuthCheck.Entities.CourseProgress", b =>
+                {
+                    b.HasOne("AuthCheck.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AuthCheck.Entities.Module", "CurrentModule")
+                        .WithMany()
+                        .HasForeignKey("CurrentModuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AuthCheck.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("CurrentModule");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("AuthCheck.Entities.Enrollment", b =>

@@ -1,9 +1,10 @@
-﻿using AuthCheck.Model;
-using AuthCheck.Interfaces;
+﻿using AuthCheck.Interfaces;
+using AuthCheck.Model;
+using AuthCheck.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
 using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace AuthCheck.Controllers
 {
@@ -83,7 +84,12 @@ namespace AuthCheck.Controllers
             return Ok(new { CourseId = courseId, UserId = userId, Progress = percent });
         }
 
-
+        [HttpGet("filtered")]
+        public async Task<ActionResult<List<CourseReadDto>>> GetFilteredCourses([FromQuery] string? search)
+        {
+            var courses = await _service.GetCoursesFiltered(search);
+            return Ok(courses);
+        }
 
     }
 }

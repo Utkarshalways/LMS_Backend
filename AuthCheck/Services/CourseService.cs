@@ -229,5 +229,72 @@ namespace AuthCheck.Services
         }
 
 
+        public async Task<List<CourseReadDto>> GetCoursesFiltered(string? search = null)
+        {
+            var query = _context.Courses
+                .Include(c => c.Modules)
+                    .ThenInclude(m => m.Assignments)
+                .Include(c => c.Modules)
+                    .ThenInclude(m => m.ContentItems)
+                .Include(c => c.Tests)
+                .Include(c => c.Enrollments)
+                .AsQueryable();
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                
+                query = query.Where(c => c.Title.Contains(search) ||
+                                         c.Description.Contains(search));
+            }
+
+            var courses = await query.ToListAsync();
+
+            return courses.Select(c => new CourseReadDto
+            {
+                CourseId = c.CourseId,
+                Title = c.Title,
+                Description = c.Description,
+                IsPublished = c.IsPublished,
+                CreatedBy = c.CreatedBy,
+                CreatedAt = c.CreatedAt,
+                Modules = c.Modules?.Select(m => new ModuleReadDto
+                {
+                    ModuleId = m.ModuleId,
+                    Title = m.Title,
+                    Description = m.Description,
+                    CourseId = c.CourseId,
+                    Assignments = m.Assignments?.Select(a => new AssignmentReadDto
+                    {
+                        AssignmentId = a.AssignmentId,
+                        Title = a.Title,
+                        Description = a.Description,
+                        ModuleId = m.ModuleId
+                    }).ToList() ?? new List<AssignmentReadDto>(),
+                    ContentItems = m.ContentItems?.Select(ci => new ContentItemReadDto
+                    {
+                        ContentItemId = ci.ContentItemId,
+                        Title = ci.Title,
+                        Content = ci.Content,
+                        ModuleId = m.ModuleId
+                    }).ToList() ?? new List<ContentItemReadDto>()
+                }).ToList() ?? new List<ModuleReadDto>(),
+                Tests = c.Tests?.Select(t => new TestReadDto
+                {
+                    TestId = t.TestId,
+                    Title = t.Title,
+                    CourseId = c.CourseId
+                }).ToList() ?? new List<TestReadDto>(),
+                Enrollments = c.Enrollments?.Select(e => new EnrollmentReadDto
+                {
+                    EnrollmentId = e.EnrollmentId,
+                    CourseId = c.CourseId,
+                    UserId = e.UserId,
+                    Status = e.Status
+                }).ToList() ?? new List<EnrollmentReadDto>()
+            }).ToList();
+
+        }
+
+
     }
 }

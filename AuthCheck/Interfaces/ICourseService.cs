@@ -11,6 +11,7 @@ namespace AuthCheck.Interfaces
         Task<CourseReadDto?> UpdateCourseAsync(CourseUpdateDto dto);
         Task<bool> DeleteCourseAsync(long id);
         Task<double> GetUserCourseProgressPercent(long courseId, Guid userId);
+        Task<List<CourseReadDto>> GetCoursesFiltered(string? search = null);
     }
 
 }

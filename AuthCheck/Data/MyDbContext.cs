@@ -26,6 +26,7 @@ namespace AuthCheck.Data
         public DbSet<AssignmentSubmission> AssignmentSubmissions { get; set; }
         public DbSet<Enrollment> Enrollments { get; set; }
         public DbSet<ProgressEvent> ProgressEvents { get; set; }
+        public DbSet<CourseProgress> CourseProgresses { get; set; } 
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder) {
@@ -85,7 +86,19 @@ namespace AuthCheck.Data
                 .WithMany(c => c.Enrollments)
                 .HasForeignKey(e => e.CourseId);
 
-           
+            modelBuilder.Entity<ProgressEvent>()
+         .Property(e => e.EventType)
+         .HasConversion<string>();
+
+            modelBuilder.Entity<CourseProgress>()
+       .Property(cp => cp.Status)
+       .HasConversion<string>();
+
+            modelBuilder.Entity<CourseProgress>()
+    .HasOne(cp => cp.CurrentModule)
+    .WithMany()
+    .HasForeignKey(cp => cp.CurrentModuleId)
+    .OnDelete(DeleteBehavior.Restrict);
 
         }
     }   
