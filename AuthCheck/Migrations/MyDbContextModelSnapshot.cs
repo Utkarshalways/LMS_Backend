@@ -167,6 +167,9 @@ namespace AuthCheck.Migrations
                     b.Property<double?>("PercentComplete")
                         .HasColumnType("float");
 
+                    b.Property<double?>("PercentSubmitted")
+                        .HasColumnType("float");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

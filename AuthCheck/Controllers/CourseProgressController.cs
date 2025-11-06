@@ -5,6 +5,8 @@ using System.Security.AccessControl;
 
 namespace AuthCheck.Controllers
 {
+    [ApiController]
+    [Route("api")]
     public class CourseProgressController : ControllerBase
     {
         private readonly ICourseProgressService service;

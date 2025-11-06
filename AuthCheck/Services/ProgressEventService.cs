@@ -27,7 +27,7 @@ public class ProgressEventService : IProgressEventService
                 UserId = e.UserId,
                 CourseId = e.Module.Course.CourseId,
                 ModuleId = e.ModuleId,
-                EventType = e.EventType.ToString(),
+                EventType = e.EventType,
                 EventTime = e.EventTime,
                 ModuleName = e.Module.Title,
                 CourseName = e.Module.Course.Title
@@ -47,7 +47,7 @@ public class ProgressEventService : IProgressEventService
                 UserId = e.UserId,
                 CourseId = courseId,
                 ModuleId = e.ModuleId,
-                EventType = e.EventType.ToString(),
+                EventType = e.EventType,
                 EventTime = e.EventTime,
                 ModuleName = e.Module.Title,
                 CourseName = e.Module.Course.Title
@@ -66,7 +66,7 @@ public class ProgressEventService : IProgressEventService
                 UserId = e.UserId,
                 CourseId = e.Module.CourseId,
                 ModuleId = moduleId,
-                EventType = e.EventType.ToString(),
+                EventType = e.EventType,
                 EventTime = e.EventTime,
                 ModuleName = e.Module.Title,
                 CourseName = e.Module.Course.Title
@@ -77,11 +77,7 @@ public class ProgressEventService : IProgressEventService
     public async Task CreateProgressEventAsync(ProgressEventDto dto)
     {
 
-        if (!Enum.TryParse<ProgressEventType>(dto.EventType, out var eventTypeEnum))
-        {
-            // Optionally: handle invalid string (log, throw, return error)
-            eventTypeEnum = ProgressEventType.NotStarted; // Default fallback
-        }
+        var eventTypeEnum = dto.EventType;
         var entity = new ProgressEvent
         {
             UserId = dto.UserId,
@@ -106,7 +102,7 @@ public class ProgressEventService : IProgressEventService
                 UserId = e.UserId,
                 CourseId = courseId,
                 ModuleId = e.ModuleId,
-                EventType = e.EventType.ToString(),
+                EventType = e.EventType,
                 EventTime = e.EventTime,
                 ModuleName = e.Module.Title,
                 CourseName = e.Module.Course.Title

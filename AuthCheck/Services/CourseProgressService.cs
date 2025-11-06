@@ -13,6 +13,7 @@ public class CourseProgressService : ICourseProgressService
         this.context = context;
     }
 
+    // User's progress in a single course
     public async Task<CourseProgressDto> GetProgressForUserCourseAsync(Guid userId, long courseId)
     {
         var cp = await context.CourseProgresses
@@ -53,6 +54,7 @@ public class CourseProgressService : ICourseProgressService
         };
     }
 
+    // List progress for all users in a course (admin/instructor)
     public async Task<List<CourseProgressDto>> GetProgressForCourseAllUsersAsync(long courseId)
     {
         var all = await context.CourseProgresses
@@ -61,6 +63,7 @@ public class CourseProgressService : ICourseProgressService
             .Where(c => c.CourseId == courseId)
             .ToListAsync();
 
+        // Optionally build module statuses for each user (as above)
         var dtos = new List<CourseProgressDto>();
         foreach (var cp in all)
         {
@@ -105,7 +108,7 @@ public class CourseProgressService : ICourseProgressService
             .Where(c => c.UserId == userId)
             .ToListAsync();
 
-       
+        /* ...same logic as above to build DTOs... */
         var dtos = new List<CourseProgressDto>();
         foreach (var cp in courses)
         {

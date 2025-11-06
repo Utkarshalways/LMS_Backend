@@ -44,20 +44,49 @@ namespace AuthCheck.Services
             var moduleId = assignment.ModuleId;
             var courseId = assignment.Module.CourseId;
 
-            var progressEventDto = new ProgressEventDto
+            // Always log a "Submitted" event for the module (use enums, not strings)
+            await _progressEventService.CreateProgressEventAsync(new ProgressEventDto
             {
                 UserId = dto.UserId,
                 ModuleId = moduleId,
-                EventType = ProgressEventType.Submitted.ToString(),
+                EventType = ProgressEventType.Submitted,
                 EventTime = DateTime.UtcNow
-            };
-            await _progressEventService.CreateProgressEventAsync(progressEventDto);
+            });
+
+            // Now check for module completion and (if needed) log "Completed"
+            var assignmentIds = await _context.Assignments
+                .Where(a => a.ModuleId == moduleId)
+                .Select(a => a.AssignmentId)
+                .ToListAsync();
+
+            var userSubmittedIds = await _context.AssignmentSubmissions
+                .Where(s => s.UserId == dto.UserId && assignmentIds.Contains(s.AssignmentId))
+                .Select(s => s.AssignmentId)
+                .Distinct()
+                .ToListAsync();
+
+            if (assignmentIds.Count > 0 && assignmentIds.All(id => userSubmittedIds.Contains(id)))
+            {
+                var alreadyCompleted = await _context.ProgressEvents.AnyAsync(e =>
+                    e.UserId == dto.UserId && e.ModuleId == moduleId && e.EventType == ProgressEventType.Completed);
+                if (!alreadyCompleted)
+                {
+                    await _progressEventService.CreateProgressEventAsync(new ProgressEventDto
+                    {
+                        UserId = dto.UserId,
+                        ModuleId = moduleId,
+                        EventType = ProgressEventType.Completed,
+                        EventTime = DateTime.UtcNow
+                    });
+                }
+            }
 
             var courseProgress = await _context.CourseProgresses
                 .FirstOrDefaultAsync(cp => cp.UserId == dto.UserId && cp.CourseId == courseId);
 
-            // Percent calculation: #modules with submitted events / total modules in course
-            double percent = await CalculatePercentCompleteForUserAsync(dto.UserId, courseId);
+            // Calculate both percents
+            double percentCompleted = await CalculateCompletedPercentForUserAsync(dto.UserId, courseId);
+            double percentSubmitted = await CalculateSubmittedPercentForUserAsync(dto.UserId, courseId);
 
             if (courseProgress == null)
             {
@@ -65,19 +94,21 @@ namespace AuthCheck.Services
                 {
                     UserId = dto.UserId,
                     CourseId = courseId,
-                    Status = CourseProgressStatus.InProgress,
+                    Status = percentCompleted == 100 ? CourseProgressStatus.Completed : CourseProgressStatus.InProgress,
                     CurrentModuleId = moduleId,
                     LastProgressTime = DateTime.UtcNow,
-                    PercentComplete = percent
+                    PercentComplete = percentCompleted,
+                    PercentSubmitted = percentSubmitted // add this property to CourseProgress if not present!
                 };
                 _context.CourseProgresses.Add(courseProgress);
             }
             else
             {
-                courseProgress.Status = CourseProgressStatus.InProgress;
+                courseProgress.Status = percentCompleted == 100 ? CourseProgressStatus.Completed : CourseProgressStatus.InProgress;
                 courseProgress.CurrentModuleId = moduleId;
                 courseProgress.LastProgressTime = DateTime.UtcNow;
-                courseProgress.PercentComplete = percent;
+                courseProgress.PercentComplete = percentCompleted;
+                courseProgress.PercentSubmitted = percentSubmitted; // add this property to CourseProgress if not present!
             }
             await _context.SaveChangesAsync();
 
@@ -93,17 +124,30 @@ namespace AuthCheck.Services
             };
         }
 
-        private async Task<double> CalculatePercentCompleteForUserAsync(Guid userId, long courseId)
+        private async Task<double> CalculateCompletedPercentForUserAsync(Guid userId, long courseId)
         {
             var totalModules = await _context.Modules.CountAsync(m => m.CourseId == courseId);
             var finishedModuleIds = await _context.ProgressEvents
-                .Where(e => e.UserId == userId && e.Module.CourseId == courseId && e.EventType == ProgressEventType.Submitted)
+                .Where(e => e.UserId == userId && e.Module.CourseId == courseId && e.EventType == ProgressEventType.Completed)
                 .Select(e => e.ModuleId)
                 .Distinct()
                 .CountAsync();
 
             if (totalModules == 0) return 0;
             return (double)finishedModuleIds / totalModules * 100;
+        }
+
+        private async Task<double> CalculateSubmittedPercentForUserAsync(Guid userId, long courseId)
+        {
+            var totalModules = await _context.Modules.CountAsync(m => m.CourseId == courseId);
+            var submittedModuleIds = await _context.ProgressEvents
+                .Where(e => e.UserId == userId && e.Module.CourseId == courseId && e.EventType == ProgressEventType.Submitted)
+                .Select(e => e.ModuleId)
+                .Distinct()
+                .CountAsync();
+
+            if (totalModules == 0) return 0;
+            return (double)submittedModuleIds / totalModules * 100;
         }
 
         // --- The rest of your methods are unchanged ---

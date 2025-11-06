@@ -1,4 +1,6 @@
 ﻿
+using AuthCheck.Enums;
+
 namespace AuthCheck.Model
 {
     public class ProgressEventDto
@@ -7,7 +9,7 @@ namespace AuthCheck.Model
         public Guid UserId { get; set; }
         public long CourseId { get; set; }
         public long ModuleId { get; set; }
-        public string EventType { get; set; }
+        public ProgressEventType EventType { get; set; }
         public DateTime EventTime { get; set; }
         public string ModuleName { get; set; }
         public string CourseName { get; set; }
@@ -25,6 +27,7 @@ namespace AuthCheck.Model
         public long? CurrentModuleId { get; set; }
         public string CurrentModuleName { get; set; }
         public double? PercentComplete { get; set; }
+        public double? PercentSubmitted { get; set; }
         public List<ModuleProgressDto> ModuleProgress { get; set; }
         
     }
