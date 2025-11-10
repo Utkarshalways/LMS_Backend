@@ -251,9 +251,81 @@ namespace AuthCheck.Services
             var entity = await _context.AssignmentSubmissions.FindAsync(id);
             if (entity == null) return false;
 
+            var userId = entity.UserId;
+            var assignmentId = entity.AssignmentId;
+
+            // Get assignment, module, course
+            var assignment = await _context.Assignments.Include(a => a.Module)
+                .FirstOrDefaultAsync(a => a.AssignmentId == assignmentId);
+            if (assignment == null) return false;
+            var moduleId = assignment.ModuleId;
+            var courseId = assignment.Module.CourseId;
+
             _context.AssignmentSubmissions.Remove(entity);
             await _context.SaveChangesAsync();
+
+            // Find all assignmentIds for the module
+            var moduleAssignmentIds = await _context.Assignments
+                .Where(a => a.ModuleId == moduleId)
+                .Select(a => a.AssignmentId)
+                .ToListAsync();
+
+            // Find which assignments user still has submitted in this module
+            var userSubmittedIds = await _context.AssignmentSubmissions
+                .Where(s => s.UserId == userId && moduleAssignmentIds.Contains(s.AssignmentId))
+                .Select(s => s.AssignmentId)
+                .ToListAsync();
+
+            // Update ProgressEvents accordingly
+            var submittedEvent = await _context.ProgressEvents
+                .FirstOrDefaultAsync(e => e.UserId == userId && e.ModuleId == moduleId && e.EventType == ProgressEventType.Submitted);
+
+            var completedEvent = await _context.ProgressEvents
+                .FirstOrDefaultAsync(e => e.UserId == userId && e.ModuleId == moduleId && e.EventType == ProgressEventType.Completed);
+
+            if (userSubmittedIds.Count == 0)
+            {
+                // No submissions left: remove both progress events if exist
+                if (submittedEvent != null) _context.ProgressEvents.Remove(submittedEvent);
+                if (completedEvent != null) _context.ProgressEvents.Remove(completedEvent);
+            }
+            else if (userSubmittedIds.Count < moduleAssignmentIds.Count)
+            {
+                // Some but not all assignments submitted: only keep "Submitted" event
+                if (completedEvent != null) _context.ProgressEvents.Remove(completedEvent);
+                if (submittedEvent == null)
+                {
+                    _context.ProgressEvents.Add(new ProgressEvent
+                    {
+                        UserId = userId,
+                        ModuleId = moduleId,
+                        EventType = ProgressEventType.Submitted,
+                        EventTime = DateTime.UtcNow
+                    });
+                }
+            }
+            // else (all assignments still submitted): state unchanged
+
+            await _context.SaveChangesAsync();
+
+            // Recalculate course progress for user
+            var courseProgress = await _context.CourseProgresses
+                .FirstOrDefaultAsync(cp => cp.UserId == userId && cp.CourseId == courseId);
+
+            double percentCompleted = await CalculateCompletedPercentForUserAsync(userId, courseId);
+            double percentSubmitted = await CalculateSubmittedPercentForUserAsync(userId, courseId);
+
+            if (courseProgress != null)
+            {
+                courseProgress.Status = percentCompleted == 100 ? CourseProgressStatus.Completed : CourseProgressStatus.InProgress;
+                courseProgress.PercentComplete = percentCompleted;
+                courseProgress.PercentSubmitted = percentSubmitted;
+                courseProgress.LastProgressTime = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+            }
+
             return true;
         }
+
     }
 }

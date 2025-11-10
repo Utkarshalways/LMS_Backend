@@ -68,7 +68,7 @@ public class AssignmentSubmissionController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "admin, instructor")]
+    [Authorize(Roles = "admin, instructor, student")]
     public async Task<IActionResult> DeleteSubmission(long id)
     {
         var success = await _service.DeleteSubmissionAsync(id);

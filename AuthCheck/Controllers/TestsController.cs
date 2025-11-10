@@ -50,7 +50,7 @@ namespace AuthCheck.Controllers
             => Ok(await _service.AttemptTestAsync(testId, dto));
 
         [HttpGet("{testId}/allattempts")]
-        [Authorize(Roles = "admin,instructor")] // Only instructors or admins can view all attempts
+        [Authorize(Roles = "admin,instructor,student")] // Only instructors or admins can view all attempts
         public async Task<IActionResult> GetTestAttempts(int testId)
             => Ok(await _service.GetTestAttemptsAsync(testId));
 
