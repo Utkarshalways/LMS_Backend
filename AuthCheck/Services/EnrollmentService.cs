@@ -106,6 +106,25 @@ namespace AuthCheck.Services
         }
 
 
+        public async Task<List<EnrollmentReadDto>> GetAllPendingRequestsAsync()
+        {
+            var myCourseIds = await _context.Courses
+                .Select(c=> c.CourseId)
+                .ToListAsync();
+
+            var pendingEnrollments = await _context.Enrollments
+                .Where(e => myCourseIds.Contains(e.CourseId) && e.Status.ToLower() == "pending")
+                .ToListAsync();
+
+            return pendingEnrollments.Select(e => new EnrollmentReadDto
+            {
+                EnrollmentId = e.EnrollmentId,
+                CourseId = e.CourseId,
+                UserId = e.UserId,
+                Status = e.Status
+            }).ToList();
+        }
+
         public async Task<List<EnrollmentReadDto>> GetPendingRequestsForInstructorAsync(string instructorUserName)
         {
             // Get all courses by this instructor

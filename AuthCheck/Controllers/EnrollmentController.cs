@@ -75,17 +75,35 @@ namespace AuthCheck.Controllers
         [Authorize(Roles = "instructor,admin")]
         public async Task<IActionResult> GetMyPendingEnrollmentRequests()
         {
-            // If using username as CreatedBy:
-            var instructorUsername = User.Identity.Name;
-            if(instructorUsername == null)
+            var username = User.Identity.Name;
+            if (username == null)
             {
                 return BadRequest();
             }
 
-            var pending = await _service.GetPendingRequestsForInstructorAsync(instructorUsername);
+            // Grab role claims
+            var userRoles = User.Claims
+                .Where(c => c.Type == "role" || c.Type.Contains("role", StringComparison.OrdinalIgnoreCase))
+                .Select(c => c.Value)
+                .ToList();
+
+
+        IEnumerable<EnrollmentReadDto> pending;
+
+            if (userRoles.Contains("admin"))
+            {
+                // Admin can handle ALL pending requests
+                pending = await _service.GetAllPendingRequestsAsync();
+            }
+            else
+            {
+                // Instructor gets only requests relevant to their assigned courses
+                pending = await _service.GetPendingRequestsForInstructorAsync(username);
+            }
+
             return Ok(pending);
+
         }
 
     }
-
 }
